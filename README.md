@@ -1,81 +1,53 @@
-# LogSentry - Brute-force Login Detector
+# LogSentry | Brute-force login detector
 
-## Project Overview
+SkillMe cybersecurity internship · Vijay P · Weeks 1 and 2
 
-LogSentry is a Python-based authentication log analysis tool developed as part of Week 1 of the SkillMe Cybersecurity Internship.
+LogSentry reads synthetic authentication logs, counts failed logins and flags rapid failures by IP and username. It also highlights IPs trying multiple usernames. Alerts are leads for investigation and cannot prove intent or password reuse.
 
-The Week 1 implementation focuses on reading and parsing authentication logs, extracting login information, and identifying successful, failed, and malformed log entries.
+## Run from the repository root
 
-## Features
+Use Python 3.10 or newer. Only the tests require pytest.
 
-- Reads authentication logs line by line
-- Extracts timestamp, username, IP address and login status
-- Uses regular expressions for log parsing
-- Stores parsed records as dictionaries in a list
-- Counts successful and failed login attempts
-- Detects and skips malformed log entries
-- Handles missing and unreadable log files
-- Displays a summary of login activity
-
-## Technologies Used
-
-- Python 3
-- Regular Expressions (re)
-- pathlib
-- Visual Studio Code
-
-## Project Structure
-
-- logsentry.py - Main Python program
-- sample_auth.log - Generated authentication logs
-- README.md - Project documentation
-
-## How to Run
-
-Open the project folder in a terminal and execute:
-
-```bash
+```powershell
 python logsentry.py
+python logsentry.py --verbose
+python -m pip install pytest
+python -m pytest test_logsentry.py -v
 ```
 
-## Testing Results
+Pass a path with `python logsentry.py another.log`. Each line uses one common time zone and the Week 1 format.
 
-The program was tested using 53 generated log entries, including 50 valid records and 3 malformed records.
+```text
+2026-12-23 09:00:01 user=admin ip=192.168.1.10 status=SUCCESS
+```
 
-| Description | Count |
-| --- | --- |
-| Total lines | 53 |
-| Valid records | 50 |
-| Successful logins | 20 |
-| Failed logins | 30 |
-| Malformed lines | 3 |
+## Week 1 | Parsing
 
-All summary counts matched the expected results.
+Named regex groups extract fields into dictionaries. Invalid entries are skipped and counted. Use --verbose for raw lines, extracted fields and warnings.
 
-## Legal and Ethical Note
+[Parsing](parsing.png) · [Malformed lines](malformed.png) · [Original summary](summary.png)
 
-Scanning or attacking systems without ownership or written authorization is illegal.
+| Sample | Lines | Valid | Success | Failed | Malformed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Week 1, first 53 lines | 53 | 50 | 20 | 30 | 3 |
+| Week 2, full file | 63 | 60 | 20 | 40 | 3 |
 
-Authentication logs should only be analysed from systems that you own or have written permission to access.
+## Week 2 | Detection
 
-This project uses only generated sample logs, fictional usernames and private IP addresses for educational purposes.
+Change THRESHOLD (5 failures), WINDOW_SECONDS (120 seconds) and SPRAY_USERS (5 distinct usernames) at the top of logsentry.py. Tests use the default settings.
 
-## Learning Outcomes
+1. Sort records by timestamp. Count failures with Counter for the top five IPs and users. Ties use first appearance.
+2. Keep separate queues for each IP and username. Remove events older than 120 seconds. Exactly 120 seconds counts.
+3. Report the first matching interval per rule and identity. Track distinct usernames in each IP queue for possible password spraying.
 
-- Understanding authentication logs
-- Reading files using Python
-- Extracting information using regular expressions
-- Converting raw logs into structured data
-- Handling malformed log entries
-- Understanding basic security log analysis
+| IP | What to look for | Result |
+| --- | --- | --- |
+| 192.168.1.90 | Five different usernames in four seconds | IP alert and possible spray |
+| 192.168.1.110 | Five failures in 80 seconds | IP and demo_fast alerts |
+| 192.168.1.120 | Five failures over one hour | No alert |
 
-## Future Improvements
+Eight IPs tie at five failures. The alert rules check every IP, including those outside the top five.
 
-- Brute-force attack detection
-- Failed login threshold monitoring
-- Suspicious IP address identification
-- Automated security alerts
+## Legal and ethical note
 
-## Project Status
-
-Week 1 - Reading and Parsing Log Files: Completed.
+Scanning or attacking systems without ownership or written authorization is illegal. Only analyse logs from systems you own or have written permission to access. This project uses generated logs, fictional usernames and private IP addresses for education.
