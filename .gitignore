@@ -1,0 +1,15 @@
+﻿# Python cache
+__pycache__/
+*.py[cod]
+
+# Pytest temporary files
+.pytest_cache/
+.test-tmp/
+
+# Generated alert reports
+alerts.csv
+alerts.json
+
+# Virtual environments
+.venv/
+venv/
